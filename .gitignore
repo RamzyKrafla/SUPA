@@ -1,0 +1,78 @@
+# ============================================
+# MOST IMPORTANT - API Keys & Secrets
+# ============================================
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# ============================================
+# Python
+# ============================================
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ============================================
+# IDEs & Editors
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ============================================
+# Testing & Coverage
+# ============================================
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+
+# ============================================
+# Logs
+# ============================================
+*.log
+logs/
+
+# ============================================
+# Database
+# ============================================
+*.db
+*.sqlite
+*.sqlite3
+
+# ============================================
+# Documentation (optional - you have many)
+# ============================================
+# Uncomment these if you want to exclude some docs:
+# FINAL_SUMMARY.md
+# SETUP_CHECKLIST.md
+# ARCHITECTURE.md
+# QUICK_REFERENCE.md
+# DEVELOPMENT_GUIDE.md
+
+# ============================================
+# Temporary files
+# ============================================
+*.tmp
+*.temp
+.cache/
+
+# ============================================
+# OS
+# ============================================
+Thumbs.db
+Desktop.ini
