@@ -16,7 +16,7 @@ PURPOSE:
     
     2. OPENROUTER (openrouter.ai) - See rag.py
        └─ For: LLM text generation (answering questions)
-       └─ Model: deepseek/deepseek-chat-v3.1:free
+       └─ Model: meta-llama/llama-3.3-8b-instruct:free
        └─ API Key: OPENROUTER_API_KEY
     
     Why two services?

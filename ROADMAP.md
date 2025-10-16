@@ -94,3 +94,5 @@ Key features to implement next for scaling the hotel concierge platform.
 - Faster uploads/downloads
 - Still within Supabase free tier
 - Better performance
+
+make it faster

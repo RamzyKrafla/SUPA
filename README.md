@@ -172,7 +172,7 @@ SUPA/
 ### AI & Embeddings
 
 - **OpenAI** - text-embedding-3-small (384 dimensions) for semantic search
-- **OpenRouter** - deepseek-chat-v3.1 (free tier) for text generation
+- **OpenRouter** - meta-llama/llama-3.3-8b-instruct (free tier) for text generation
 
 ### Databases
 

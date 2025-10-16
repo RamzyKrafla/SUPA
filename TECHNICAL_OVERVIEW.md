@@ -112,7 +112,7 @@ SEARCH:
 SERVICE: OpenRouter
 API: https://openrouter.ai/api/v1/chat/completions
 KEY: OPENROUTER_API_KEY
-MODEL: deepseek/deepseek-chat-v3.1:free
+MODEL: meta-llama/llama-3.3-8b-instruct:free
 
 FUNCTION: Generate natural language responses
 
@@ -170,7 +170,7 @@ COMMANDS:
 ### AI & ML
 
 - **OpenAI** - text-embedding-3-small (384 dimensions)
-- **OpenRouter** - deepseek-chat-v3.1:free
+- **OpenRouter** - meta-llama/llama-3.3-8b-instruct:free
 - **LangChain** - Text splitting and chunking
 
 ### Databases
@@ -299,7 +299,7 @@ class Settings(BaseSettings):
 
     # OpenRouter (LLM)
     openrouter_api_key: str  # Required
-    openrouter_model: str = "deepseek/deepseek-chat-v3.1:free"
+    openrouter_model: str = "meta-llama/llama-3.3-8b-instruct:free"
 
     # Telegram
     telegram_bot_token: str  # Required
@@ -676,7 +676,7 @@ class ChatService:
 
 ```json
 {
-  "model": "deepseek/deepseek-chat-v3.1:free",
+  "model": "meta-llama/llama-3.3-8b-instruct:free",
   "messages": [
     { "role": "system", "content": "You are a hotel concierge..." },
     {

@@ -11,6 +11,7 @@ from app.models.database import (
 )
 from app.core.rag import rag_engine
 from app.utils.language_detector import language_detector
+from app.utils.timing import log_timing, Timer
 import logging
 
 # Set up logging
@@ -42,43 +43,51 @@ class ChatService:
         Returns:
             Dictionary with response and metadata
         """
+        # Start total request timer
+        total_timer = Timer()
+        total_timer.start()
+        
         try:
             # Step 1: Get or create chat session
             logger.info(f"Processing message from user {user_id}")
-            session = await supabase_service.get_or_create_session(
-                hotel_id=hotel_id,
-                user_id=user_id,
-                platform=platform.value
-            )
+            async with log_timing("Session Retrieval", logger):
+                session = await supabase_service.get_or_create_session(
+                    hotel_id=hotel_id,
+                    user_id=user_id,
+                    platform=platform.value
+                )
             session_id = session["id"]
             
             # Step 2: Detect language if not already set
-            current_language = session.get("language", "en")
-            detected_language = language_detector.detect_language(message_text)
-            
-            # Update session language if it changed
-            if detected_language != current_language:
-                logger.info(f"Updating session language from {current_language} to {detected_language}")
-                await supabase_service.update_session_language(session_id, detected_language)
-                current_language = detected_language
+            async with log_timing("Language Detection", logger):
+                current_language = session.get("language", "en")
+                detected_language = language_detector.detect_language(message_text)
+                
+                # Update session language if it changed
+                if detected_language != current_language:
+                    logger.info(f"Updating session language from {current_language} to {detected_language}")
+                    await supabase_service.update_session_language(session_id, detected_language)
+                    current_language = detected_language
             
             # Step 3: Save user message to database
-            user_message = MessageCreate(
-                session_id=session_id,
-                role=MessageRole.USER,
-                content=message_text,
-                sources=[]
-            )
-            await supabase_service.create_message(user_message)
+            async with log_timing("Save User Message", logger):
+                user_message = MessageCreate(
+                    session_id=session_id,
+                    role=MessageRole.USER,
+                    content=message_text,
+                    sources=[]
+                )
+                await supabase_service.create_message(user_message)
             
             # Step 4: Generate RAG response
             logger.info("Generating RAG response...")
-            rag_result = await rag_engine.generate_response(
-                query=message_text,
-                hotel_id=hotel_id,
-                language_code=current_language,
-                user_id=user_id
-            )
+            async with log_timing("RAG Pipeline", logger):
+                rag_result = await rag_engine.generate_response(
+                    query=message_text,
+                    hotel_id=hotel_id,
+                    language_code=current_language,
+                    user_id=user_id
+                )
             
             # Step 5: Extract response details
             response_text = rag_result.get("response", "I'm sorry, I couldn't generate a response.")
@@ -86,14 +95,18 @@ class ChatService:
             success = rag_result.get("success", False)
             
             # Step 6: Save assistant response to database
-            assistant_message = MessageCreate(
-                session_id=session_id,
-                role=MessageRole.ASSISTANT,
-                content=response_text,
-                sources=sources
-            )
-            await supabase_service.create_message(assistant_message)
+            async with log_timing("Save Assistant Message", logger):
+                assistant_message = MessageCreate(
+                    session_id=session_id,
+                    role=MessageRole.ASSISTANT,
+                    content=response_text,
+                    sources=sources
+                )
+                await supabase_service.create_message(assistant_message)
             
+            # Log total request time
+            total_time = total_timer.stop()
+            logger.info(f"⏱️  TOTAL REQUEST TIME: {total_time:.2f}ms ({total_time/1000:.2f}s)")
             logger.info("Message processed successfully")
             
             # Return result

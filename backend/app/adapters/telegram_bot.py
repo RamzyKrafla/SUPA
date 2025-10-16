@@ -777,6 +777,14 @@ telegram_bot = TelegramBot()
 # If this file is run directly (not imported)
 # Start the bot automatically
 if __name__ == "__main__":
+    # Configure logging to show INFO level and above
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        datefmt='%H:%M:%S'
+    )
+    
     # Print startup message
     print("🤖 Starting Hotel Concierge Bot...")
     print("📱 Bot will be active on Telegram")

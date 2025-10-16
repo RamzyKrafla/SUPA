@@ -90,9 +90,10 @@ sk-or-v1-abc123def456ghi789jklmno
 
 **Free models available:**
 
-- `deepseek/deepseek-chat-v3.1:free` ✅ (recommended)
+- `meta-llama/llama-3.3-8b-instruct:free` ✅ (recommended - fast and high quality)
 - `mistralai/mistral-7b-instruct:free` ✅
 - `google/gemma-7b-it:free` ✅
+- `deepseek/deepseek-chat-v3.1:free` (good quality but slower)
 
 ---
 
@@ -252,7 +253,7 @@ OPENAI_API_KEY=sk-proj-your-key-here
 # OPENROUTER - For LLM Text Generation
 # ═══════════════════════════════════════════════════════════
 OPENROUTER_API_KEY=sk-or-v1-your-key-here
-OPENROUTER_MODEL=deepseek/deepseek-chat-v3.1:free
+OPENROUTER_MODEL=meta-llama/llama-3.3-8b-instruct:free
 
 # ═══════════════════════════════════════════════════════════
 # TELEGRAM

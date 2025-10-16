@@ -119,6 +119,9 @@ from app.core.guardrails import guardrails  # Safety checks
 # Import logging for debugging
 import logging
 
+# Import timing utilities for performance monitoring
+from app.utils.timing import log_timing, Timer
+
 # Set up logger for this file
 # All log messages from this file will be tagged with "app.core.rag"
 logger = logging.getLogger(__name__)
@@ -175,7 +178,7 @@ class RAGEngine:
             - Same code works with real OpenAI if you switch
         
         CONFIGURATION LOADED:
-            - model: Which AI to use (e.g., "deepseek/deepseek-chat-v3.1:free")
+            - model: Which AI to use (e.g., "meta-llama/llama-3.3-8b-instruct:free")
             - max_tokens: Maximum response length (prevents huge outputs)
             - temperature: AI creativity (0.7 = balanced)
         
@@ -270,7 +273,8 @@ class RAGEngine:
             # Step 1: Generate embedding vector for the user's question
             # This converts text to numbers that represent meaning
             logger.info(f"Generating query embedding for: {query[:50]}...")
-            query_embedding = await embedding_service.embed_query(query)
+            async with log_timing("Embedding Generation", logger):
+                query_embedding = await embedding_service.embed_query(query)
             # Result: [0.234, -0.123, 0.456, ..., 0.789]  (384 numbers)
             
             # Step 2: Create Pinecone namespace for this hotel
@@ -282,11 +286,12 @@ class RAGEngine:
             # Step 3: Search Pinecone for similar document chunks
             # This finds vectors that are "close" to the query vector
             # Closeness measured by cosine similarity
-            matches = await pinecone_service.query_vectors(
-                query_embedding=query_embedding,  # Our query vector
-                namespace=namespace,  # Which hotel's docs to search
-                top_k=top_k or settings.top_k_results  # How many results (default 5)
-            )
+            async with log_timing("Pinecone Search", logger):
+                matches = await pinecone_service.query_vectors(
+                    query_embedding=query_embedding,  # Our query vector
+                    namespace=namespace,  # Which hotel's docs to search
+                    top_k=top_k or settings.top_k_results  # How many results (default 5)
+                )
             
             # Log how many chunks we found
             logger.info(f"Retrieved {len(matches)} relevant chunks")
@@ -653,17 +658,18 @@ Please answer the question based only on the context provided above. If the cont
             
             # Call OpenRouter API to generate response
             # This is where the AI actually reads context and generates answer
-            completion = self.client.chat.completions.create(
-                model=self.model,  # Which AI model (e.g., deepseek-chat)
-                messages=[
-                    # System message: AI instructions
-                    {"role": "system", "content": system_prompt},
-                    # User message: Context + question
-                    {"role": "user", "content": user_prompt}
-                ],
-                max_tokens=self.max_tokens,  # Max response length (prevent huge outputs)
-                temperature=self.temperature  # Creativity (0.7 = balanced)
-            )
+            async with log_timing("LLM Generation", logger):
+                completion = self.client.chat.completions.create(
+                    model=self.model,  # Which AI model (e.g., meta-llama/llama-3.3-8b-instruct:free)
+                    messages=[
+                        # System message: AI instructions
+                        {"role": "system", "content": system_prompt},
+                        # User message: Context + question
+                        {"role": "user", "content": user_prompt}
+                    ],
+                    max_tokens=self.max_tokens,  # Max response length (prevent huge outputs)
+                    temperature=self.temperature  # Creativity (0.7 = balanced)
+                )
             
             # Extract the actual response text from API result
             # completion.choices is a list, we take first (usually only one)
@@ -674,48 +680,49 @@ Please answer the question based only on the context provided above. If the cont
             # STEP 6: APPLY POST-GENERATION GUARDRAILS
             # ═══════════════════════════════════════════════════════════════
             
-            # Check if response might be hallucinated
-            # (e.g., long response but no sources would be suspicious)
-            is_safe, warning = guardrails.check_hallucination_indicators(
-                response_text,  # The AI's answer
-                context_chunks  # The sources it should be based on
-            )
-            
-            if not is_safe:
-                # Response might be hallucinated, reject it
-                return {
-                    "success": False,
-                    "response": warning,  # Error message
-                    "sources": [],
-                    "error": "hallucination_detected"
-                }
-            
-            # ═══════════════════════════════════════════════════════════════
-            # STEP 7: SANITIZE RESPONSE
-            # ═══════════════════════════════════════════════════════════════
-            
-            # Remove any inappropriate content, truncate if too long
-            response_text = guardrails.sanitize_response(response_text)
-            
-            # ═══════════════════════════════════════════════════════════════
-            # STEP 8: FORMAT CITATIONS
-            # ═══════════════════════════════════════════════════════════════
-            
-            # Add source references to the response
-            # Converts chunks to: "\n\n📚 Sources:\n1. filename.pdf\n2. ..."
-            citations = citation_formatter.format_sources(context_chunks)
-            
-            # Append citations to response
-            # Result: "Answer text...\n\n📚 Sources:\n1. file.pdf"
-            full_response = response_text + citations
-            
-            # ═══════════════════════════════════════════════════════════════
-            # STEP 9: EXTRACT SOURCE IDs FOR DATABASE
-            # ═══════════════════════════════════════════════════════════════
-            
-            # Get list of chunk IDs for saving to database
-            # These will be stored in messages.sources column
-            source_ids = citation_formatter.extract_source_ids(context_chunks)
+            async with log_timing("Post-processing", logger):
+                # Check if response might be hallucinated
+                # (e.g., long response but no sources would be suspicious)
+                is_safe, warning = guardrails.check_hallucination_indicators(
+                    response_text,  # The AI's answer
+                    context_chunks  # The sources it should be based on
+                )
+                
+                if not is_safe:
+                    # Response might be hallucinated, reject it
+                    return {
+                        "success": False,
+                        "response": warning,  # Error message
+                        "sources": [],
+                        "error": "hallucination_detected"
+                    }
+                
+                # ═══════════════════════════════════════════════════════════════
+                # STEP 7: SANITIZE RESPONSE
+                # ═══════════════════════════════════════════════════════════════
+                
+                # Remove any inappropriate content, truncate if too long
+                response_text = guardrails.sanitize_response(response_text)
+                
+                # ═══════════════════════════════════════════════════════════════
+                # STEP 8: FORMAT CITATIONS
+                # ═══════════════════════════════════════════════════════════════
+                
+                # Add source references to the response
+                # Converts chunks to: "\n\n📚 Sources:\n1. filename.pdf\n2. ..."
+                citations = citation_formatter.format_sources(context_chunks)
+                
+                # Append citations to response
+                # Result: "Answer text...\n\n📚 Sources:\n1. file.pdf"
+                full_response = response_text + citations
+                
+                # ═══════════════════════════════════════════════════════════════
+                # STEP 9: EXTRACT SOURCE IDs FOR DATABASE
+                # ═══════════════════════════════════════════════════════════════
+                
+                # Get list of chunk IDs for saving to database
+                # These will be stored in messages.sources column
+                source_ids = citation_formatter.extract_source_ids(context_chunks)
             
             # Log success
             logger.info("Response generated successfully")

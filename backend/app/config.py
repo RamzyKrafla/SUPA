@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     # ═══════════════════════════════════════════════════════════════════════
     
     openrouter_api_key: str  # API key from openrouter.ai dashboard (REQUIRED - for LLM)
-    openrouter_model: str = "deepseek/deepseek-chat-v3.1:free"  # Which AI model to use (free model as default)
+    openrouter_model: str = "meta-llama/llama-3.3-8b-instruct:free"  # Which AI model to use (free model as default)
     
     # ═══════════════════════════════════════════════════════════════════════
     # TELEGRAM SETTINGS - For Bot Communication
