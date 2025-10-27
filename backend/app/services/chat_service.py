@@ -79,22 +79,46 @@ class ChatService:
                 )
                 await supabase_service.create_message(user_message)
             
-            # Step 4: Generate RAG response
+            # Step 4: Retrieve conversation history for context
+            # Get last 8 messages (4 Q/A pairs) to provide conversation context
+            logger.info("Retrieving conversation history...")
+            async with log_timing("History Retrieval", logger):
+                # Get last 8 messages from the session (4 user + 4 assistant = 4 Q/A pairs)
+                recent_messages = await supabase_service.get_session_messages(session_id, limit=8)
+                
+                # Filter to only include USER and ASSISTANT messages (skip SYSTEM messages)
+                # This removes greeting messages and keeps only actual conversation
+                conversation_history = []
+                for msg in recent_messages:
+                    role = msg.get("role")
+                    if role in ["user", "assistant"]:  # Only include actual conversation messages
+                        conversation_history.append({
+                            "role": role,
+                            "content": msg.get("content", "")
+                        })
+                
+                # Limit to last 8 messages (4 Q/A pairs) to avoid too much context
+                conversation_history = conversation_history[-8:] if len(conversation_history) > 8 else conversation_history
+                
+                logger.info(f"Retrieved {len(conversation_history)} messages for conversation context")
+            
+            # Step 5: Generate RAG response with conversation history
             logger.info("Generating RAG response...")
             async with log_timing("RAG Pipeline", logger):
                 rag_result = await rag_engine.generate_response(
                     query=message_text,
                     hotel_id=hotel_id,
                     language_code=current_language,
-                    user_id=user_id
+                    user_id=user_id,
+                    conversation_history=conversation_history  # Pass conversation history for context
                 )
             
-            # Step 5: Extract response details
+            # Step 6: Extract response details
             response_text = rag_result.get("response", "I'm sorry, I couldn't generate a response.")
             sources = rag_result.get("sources", [])
             success = rag_result.get("success", False)
             
-            # Step 6: Save assistant response to database
+            # Step 7: Save assistant response to database
             async with log_timing("Save Assistant Message", logger):
                 assistant_message = MessageCreate(
                     session_id=session_id,

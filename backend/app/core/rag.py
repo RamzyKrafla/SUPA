@@ -203,7 +203,7 @@ class RAGEngine:
         self,
         query: str,
         hotel_id: str,
-        top_k: int = None
+        top_k: Optional[int] = None
     ) -> List[Dict[str, Any]]:
         """
         Retrieve relevant document chunks for a query.
@@ -381,7 +381,7 @@ Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
         # Return the complete system prompt
         return system_prompt
     
-    def _build_user_prompt(self, query: str, context_chunks: List[Dict[str, Any]]) -> str:
+    def _build_user_prompt(self, query: str, context_chunks: List[Dict[str, Any]], conversation_history: Optional[List[Dict[str, Any]]] = None) -> str:
         """
         Build the user prompt with context and query.
         
@@ -407,12 +407,21 @@ Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
         INPUTS:
             query: User's question (e.g., "What time is check-in?")
             context_chunks: List of relevant document chunks from retrieve_context()
+            conversation_history: List of previous messages for context (optional)
+                                Example: [{"role": "user", "content": "check-in time?"}, 
+                                         {"role": "assistant", "content": "3 PM"}]
         
         OUTPUTS:
             Complete user prompt string combining context and question
         
         EXAMPLE OUTPUT:
-            "Context from hotel documents:
+            "Previous conversation:
+             User: What time is check-in?
+             Assistant: Check-in is at 3 PM.
+             User: What about breakfast?
+             Assistant: Breakfast is served 7-10 AM.
+             
+             Context from hotel documents:
              [1] From hotel_policies.pdf:
              Check-in at Grand Plaza is 2:00 PM. Early check-in
              available upon request for $50.
@@ -420,7 +429,7 @@ Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
              [2] From faq.pdf:
              Most guests arrive between 2-4 PM for check-in.
              
-             Question: What time is check-in?
+             Question: What about early check-in?
              
              Please answer the question based only on the context provided above."
         
@@ -436,7 +445,22 @@ Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
         # Handle case where no context was found
         # This happens if query is too different from any document content
         if not context_chunks:
-            return f"Question: {query}\n\nContext: No relevant information found in the knowledge base."
+            # Still include conversation history even if no document context
+            conversation_section = ""
+            if conversation_history:
+                history_parts = []
+                for msg in conversation_history:
+                    role = msg.get("role", "").title()
+                    content = msg.get("content", "")
+                    history_parts.append(f"{role}: {content}")
+                
+                history_text = "\n".join(history_parts)
+                conversation_section = f"""Previous conversation:
+{history_text}
+
+"""
+            
+            return f"{conversation_section}Question: {query}\n\nContext: No relevant information found in the knowledge base."
         
         # Build context section from retrieved chunks
         # This will be a list of numbered context items
@@ -463,9 +487,30 @@ Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
         # This creates the complete context section
         context_text = "\n\n".join(context_parts)
         
+        # Build conversation history section if provided
+        # This gives the AI context about what was previously discussed
+        conversation_section = ""
+        if conversation_history:
+            # Format conversation history for the AI
+            # Each message becomes "User: ..." or "Assistant: ..."
+            history_parts = []
+            for msg in conversation_history:
+                role = msg.get("role", "").title()  # "user" -> "User", "assistant" -> "Assistant"
+                content = msg.get("content", "")
+                history_parts.append(f"{role}: {content}")
+            
+            # Join all history parts with newlines
+            history_text = "\n".join(history_parts)
+            
+            # Add conversation section to prompt
+            conversation_section = f"""Previous conversation:
+{history_text}
+
+"""
+        
         # Build the final complete user prompt
-        # This combines context, question, and instructions
-        user_prompt = f"""Context from hotel documents:
+        # This combines conversation history, context, question, and instructions
+        user_prompt = f"""{conversation_section}Context from hotel documents:
 {context_text}
 
 Question: {query}
@@ -480,7 +525,8 @@ Please answer the question based only on the context provided above. If the cont
         query: str,
         hotel_id: str,
         language_code: str = "en",
-        user_id: str = None
+        user_id: Optional[str] = None,
+        conversation_history: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
         Generate a complete RAG response for a user query.
@@ -533,6 +579,12 @@ Please answer the question based only on the context provided above. If the cont
                      Example: "telegram-12345678"
                      Used for rate limiting (prevent spam)
                      If None, rate limiting is skipped
+            
+            conversation_history: List of previous messages (optional)
+                                 Example: [{"role": "user", "content": "check-in time?"}, 
+                                          {"role": "assistant", "content": "3 PM"}]
+                                 Used to provide context for follow-up questions
+                                 If None, no conversation history is included
         
         OUTPUTS:
             Dictionary with complete result:
@@ -646,9 +698,9 @@ Please answer the question based only on the context provided above. If the cont
             # Includes role, rules, language preference
             system_prompt = self._build_system_prompt(language_code)
             
-            # Build user prompt (context + question)
-            # Includes retrieved document chunks and user's question
-            user_prompt = self._build_user_prompt(query, context_chunks)
+            # Build user prompt (context + question + conversation history)
+            # Includes retrieved document chunks, conversation history, and user's question
+            user_prompt = self._build_user_prompt(query, context_chunks, conversation_history)
             
             # ═══════════════════════════════════════════════════════════════
             # STEP 5: CALL LLM (The "G" in RAG - Generation)
