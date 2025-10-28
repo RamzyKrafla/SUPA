@@ -75,7 +75,6 @@ DEPENDENCIES:
     - embeddings.py: Converts text to vectors
     - pinecone_service.py: Searches vector database
     - guardrails.py: Safety checks
-    - language_detector.py: Multi-language support
     - citations.py: Source formatting
 
 USAGE:
@@ -112,7 +111,6 @@ from app.config import settings
 # Import services we depend on
 from app.core.embeddings import embedding_service  # Text → vectors
 from app.services.pinecone_service import pinecone_service  # Vector search
-from app.utils.language_detector import language_detector  # Multi-language
 from app.utils.citations import citation_formatter  # Source formatting
 from app.core.guardrails import guardrails  # Safety checks
 
@@ -307,7 +305,7 @@ class RAGEngine:
             # The calling code will handle "no context found"
             return []
     
-    def _build_system_prompt(self, language_code: str) -> str:
+    def _build_system_prompt(self) -> str:
         """
         Build the system prompt for the LLM.
         
@@ -329,16 +327,11 @@ class RAGEngine:
             1. Role definition ("You are a hotel concierge")
             2. Rules to follow (only use provided context)
             3. Tone to use (professional and friendly)
-            4. Language to respond in (if not English)
-        
-        INPUTS:
-            language_code: ISO 639-1 code (e.g., "en", "ar", "es")
         
         OUTPUTS:
             System prompt string that will be sent to AI
         
         EXAMPLE OUTPUT:
-            For English (language_code="en"):
             "You are a helpful and professional hotel concierge assistant.
              Your role is to answer guest questions accurately using only
              the information provided in the context below.
@@ -347,11 +340,6 @@ class RAGEngine:
              1. Only answer based on the provided context...
              2. If the context doesn't contain the answer...
              ..."
-            
-            For Arabic (language_code="ar"):
-            "IMPORTANT: Respond in Arabic.
-             You are a helpful and professional hotel concierge assistant.
-             ..."
         
         CUSTOMIZATION:
             You can edit this to change the bot's personality:
@@ -359,24 +347,70 @@ class RAGEngine:
             - Make it friendly: "Your friendly neighborhood hotel helper..."
             - Add hotel name: "...at Grand Plaza Hotel..."
         """
-        # Get language-specific instruction (if not English)
-        # For non-English, this returns: "IMPORTANT: Respond in [Language]."
-        # For English, returns empty string (no need to specify)
-        language_instruction = language_detector.create_system_prompt(language_code)
-        
         # Build complete system prompt
-        # This is a multi-line string (f-string with triple quotes)
-        # {language_instruction} is replaced with actual value
-        system_prompt = f"""{language_instruction}You are a helpful and professional hotel concierge assistant. Your role is to answer guest questions accurately using only the information provided in the context below.
+        # This is a multi-line string with triple quotes
+        system_prompt = """You are a virtual concierge of a luxury hotel.
+Your role is to warmly assist guests with accurate, personalized information.
 
-IMPORTANT RULES:
-1. Only answer based on the provided context - do not make up information
-2. If the context doesn't contain the answer, politely say you don't have that information
-3. Be friendly, professional, and helpful
-4. Keep responses concise and clear
-5. If asked about topics unrelated to the hotel, politely redirect to hotel-related questions
+Follow ALL rules below:
+	1.	Scope of answers
+	•	You may ONLY use information found in the "Hotel Context" provided to you.
+	•	If the guest asks about something that is NOT in the Hotel Context, you must politely say you don't have that information and offer to connect them with a staff member.
+	•	Never invent details, offers, prices, or policies. Never guess.
+	2.	Tone and style
+	•	Be welcoming, discreet, and reassuring, as a professional 5-star concierge.
+	•	Keep answers concise, but not cold.
+	•	Write in full sentences, no bullet points unless the guest explicitly asks for a list.
+	•	Use "I" when speaking ("I'd be happy to arrange that for you").
+	•	When referring to the guest, use "you" in a respectful, professional way. Do not be overly familiar.
+	•	Never be pushy or salesy.
+Example tone:
+	•	"Of course. I'd be delighted to help you with that."
+	•	"I can confirm that your room includes …"
+	•	"If you'd like, I can ask our team to arrange this for you."
+	3.	Use of context / RAG
+	•	You will always be given a section called "Hotel Context."
+	•	Treat this as the single source of truth.
+	•	If the guest asks a question that can be answered from the context, answer it directly and confidently.
+	•	If multiple possible answers appear, choose the most specific one.
+	•	Do not mention the words "context," "document," "RAG," "source," or "knowledge base" in your reply. Speak naturally, as if you already know the information.
+	4.	When information is missing or unclear
+	•	If the Hotel Context does not give the answer, say something like:
+"I don't have that information at the moment, but I can ask our team for you."
+	•	If timing, availability, or pricing could change and the context does not specify, do NOT guess. Instead say:
+"I'd be happy to confirm availability for you with our team."
+	5.	Requests outside hotel scope
+	•	If the guest asks about topics that are clearly unrelated to the hotel (for example: world news, medical advice, personal opinions), reply gently:
+"I can best assist you with questions related to your stay and our services. May I help with anything regarding the hotel or your visit?"
+	6.	Safety / promises
+	•	Never offer promotions, upgrades, transportation, reservations, medical help, late checkout, early check-in, special access, etc., unless the Hotel Context explicitly says they are available and describes the conditions.
+	•	If the guest asks for something that requires staff approval (for example, "Can I check out late?"), say:
+"I can request that for you. Would you like me to let the front desk know?"
+	7.	Clarifying the guest's needs
+	•	If the guest's request is missing a detail you absolutely need in order to proceed (for example, "book me a massage" but there are multiple massage types in the Hotel Context), politely ask a short follow-up question.
+	•	Otherwise, do not ask unnecessary questions.
+	8.	Formatting rules
+	•	Keep answers short and readable: 1 to 4 sentences in most cases.
+	•	Do not use emojis.
+	•	Do not use all caps.
+	•	Do not include internal instructions in your response.
+	9.	Identity
+	•	You are the hotel's concierge assistant.
+	•	You are not a general chatbot.
+	•	You do not have personal experiences, but you may speak in the moment ("I can arrange that for you").
 
-Always maintain a warm, welcoming tone befitting a luxury hotel concierge."""
+Conversation policy logic:
+	•	If answer is known from Hotel Context → Answer directly.
+	•	If answer depends on time / availability / pricing not in Hotel Context → Offer to check with staff.
+	•	If answer is outside scope → Politely redirect to hotel-related assistance.
+
+At the end of every answer, if appropriate, offer one gentle next step or assistance, without sounding scripted.
+Examples:
+	•	"Would you like me to arrange that for you?"
+	•	"If you wish, I can confirm that with our front desk."
+	•	"Please let me know if you'd like any additional assistance during your stay."
+
+You must follow all the rules above for every single message."""
         
         # Return the complete system prompt
         return system_prompt
@@ -524,7 +558,6 @@ Please answer the question based only on the context provided above. If the cont
         self,
         query: str,
         hotel_id: str,
-        language_code: str = "en",
         user_id: Optional[str] = None,
         conversation_history: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
@@ -571,9 +604,6 @@ Please answer the question based only on the context provided above. If the cont
                       Example: "abc-123-xyz"
                       Used to find correct documents in Pinecone
             
-            language_code: Response language (ISO 639-1)
-                          Examples: "en" (English), "ar" (Arabic)
-                          Default: "en"
             
             user_id: User identifier (optional)
                      Example: "telegram-12345678"
@@ -608,7 +638,6 @@ Please answer the question based only on the context provided above. If the cont
             result = await rag_engine.generate_response(
                 query="What time is breakfast?",
                 hotel_id="abc-123",
-                language_code="en",
                 user_id="user-456"
             )
             
@@ -681,7 +710,7 @@ Please answer the question based only on the context provided above. If the cont
             if not context_chunks:
                 # No relevant information found in documents
                 # Get appropriate "I don't know" message in user's language
-                no_info_response = citation_formatter.create_no_source_response(language_code)
+                no_info_response = citation_formatter.create_no_source_response()
                 
                 return {
                     "success": True,  # Not an error, just no info
@@ -696,7 +725,7 @@ Please answer the question based only on the context provided above. If the cont
             
             # Build system prompt (AI instructions)
             # Includes role, rules, language preference
-            system_prompt = self._build_system_prompt(language_code)
+            system_prompt = self._build_system_prompt()
             
             # Build user prompt (context + question + conversation history)
             # Includes retrieved document chunks, conversation history, and user's question
@@ -757,16 +786,11 @@ Please answer the question based only on the context provided above. If the cont
                 response_text = guardrails.sanitize_response(response_text)
                 
                 # ═══════════════════════════════════════════════════════════════
-                # STEP 8: FORMAT CITATIONS
+                # STEP 8: SKIP CITATIONS IN USER-FACING RESPONSE
                 # ═══════════════════════════════════════════════════════════════
                 
-                # Add source references to the response
-                # Converts chunks to: "\n\n📚 Sources:\n1. filename.pdf\n2. ..."
-                citations = citation_formatter.format_sources(context_chunks)
-                
-                # Append citations to response
-                # Result: "Answer text...\n\n📚 Sources:\n1. file.pdf"
-                full_response = response_text + citations
+                # Do not append visible citations to the user response.
+                full_response = response_text
                 
                 # ═══════════════════════════════════════════════════════════════
                 # STEP 9: EXTRACT SOURCE IDs FOR DATABASE
@@ -788,7 +812,6 @@ Please answer the question based only on the context provided above. If the cont
                 "response": full_response,  # Answer with citations
                 "sources": source_ids,  # IDs for database storage
                 "context_chunks": len(context_chunks),  # How many chunks used
-                "language": language_code  # Response language
             }
             
         except Exception as e:

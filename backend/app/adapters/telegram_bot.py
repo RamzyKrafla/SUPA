@@ -294,9 +294,6 @@ class TelegramBot:
         # When user sends "/help", call self.help_command()
         self.application.add_handler(CommandHandler("help", self.help_command))
         
-        # Register /language command
-        # When user sends "/language", call self.language_command()
-        self.application.add_handler(CommandHandler("language", self.language_command))
         
         # ═══════════════════════════════════════════════════════════════
         # MESSAGE HANDLER - For regular text messages
@@ -379,22 +376,10 @@ class TelegramBot:
             # SEND GREETING
             # ═══════════════════════════════════════════════════════════
             
-            # Call chat_service to create session and get greeting
-            # This also creates/finds chat session in database
-            result = await chat_service.send_greeting(
-                hotel_id=DEFAULT_HOTEL_ID,  # Which hotel (set at top of file)
-                user_id=user_id,  # Telegram user ID
-                platform=PlatformType.TELEGRAM,  # Platform type (for database)
-                language_code="en"  # Default to English (will auto-detect later)
+            # Simple greeting without language detection
+            await update.message.reply_text(
+                "Hello! How can I help you today?"
             )
-            
-            # Extract greeting text from result
-            # Result format: {"success": True, "response": "Hello! I'm...", ...}
-            greeting_text = result.get("response")
-            
-            # Send greeting message to user
-            # reply_text() sends a message that replies to user's /start
-            await update.message.reply_text(greeting_text)
             
             # ═══════════════════════════════════════════════════════════
             # SEND HELP TEXT
@@ -480,62 +465,6 @@ class TelegramBot:
         # parse_mode="Markdown" enables formatting (* for bold, etc.)
         await update.message.reply_text(help_text, parse_mode="Markdown")
     
-    async def language_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """
-        Handle /language command - let user choose language.
-        
-        WHAT IT DOES:
-            Shows user which languages are supported.
-            In Phase 1, language is auto-detected (no manual selection).
-        
-        WHY AUTO-DETECTION:
-            Simpler UX:
-            - User just types in their language
-            - Bot detects and responds in same language
-            - No need to select from menu
-        
-        FUTURE ENHANCEMENT (Phase 2+):
-            Could add language selection buttons:
-            - InlineKeyboard with language options
-            - User clicks preferred language
-            - System remembers preference
-        
-        INPUTS:
-            update: Telegram Update object
-            context: Bot context (not used)
-        
-        OUTPUTS:
-            None (sends language info to user)
-        
-        SUPPORTED LANGUAGES:
-            Currently supports:
-            - English, Arabic, Spanish, French, German
-            - Italian, Portuguese, Russian
-            - Any language detected by langdetect library
-        
-        EXAMPLE INTERACTION:
-            User: /language
-            Bot: "🌍 Language Settings\n\nI automatically detect..."
-        """
-        # Compose language information message
-        # Shows supported languages with flag emojis
-        language_text = (
-            "🌍 *Language Settings*\n\n"
-            "I automatically detect your language and respond accordingly!\n\n"
-            "Supported languages:\n"
-            "• English 🇬🇧\n"
-            "• Arabic 🇸🇦\n"
-            "• Spanish 🇪🇸\n"
-            "• French 🇫🇷\n"
-            "• German 🇩🇪\n"
-            "• Italian 🇮🇹\n"
-            "• Portuguese 🇵🇹\n"
-            "• Russian 🇷🇺\n\n"
-            "Just write to me in your preferred language!"
-        )
-        
-        # Send language info with Markdown formatting
-        await update.message.reply_text(language_text, parse_mode="Markdown")
     
     async def handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """

@@ -87,27 +87,14 @@ class CitationFormatter:
         # If sources exist, assume valid (more sophisticated checks could be added)
         return True
     
-    def create_no_source_response(self, language_code: str = "en") -> str:
+    def create_no_source_response(self) -> str:
         """
         Create a response when no relevant sources are found.
         
-        Args:
-            language_code: ISO 639-1 language code
-            
         Returns:
             Appropriate "I don't know" message
         """
-        # Dictionary of "I don't know" responses in different languages
-        responses = {
-            "en": "I'm sorry, but I don't have information about that in my knowledge base. Please feel free to ask about hotel amenities, house rules, check-in/check-out times, or directions.",
-            "ar": "عذراً، ليس لدي معلومات حول ذلك في قاعدة معرفتي. لا تتردد في السؤال عن وسائل الراحة في الفندق أو قواعد السكن أو أوقات تسجيل الوصول/المغادرة أو الاتجاهات.",
-            "es": "Lo siento, pero no tengo información sobre eso en mi base de conocimientos. No dude en preguntar sobre las comodidades del hotel, las normas de la casa, los horarios de check-in/check-out o las direcciones.",
-            "fr": "Je suis désolé, mais je n'ai pas d'informations à ce sujet dans ma base de connaissances. N'hésitez pas à demander des informations sur les équipements de l'hôtel, le règlement intérieur, les heures d'arrivée/départ ou les directions.",
-            "de": "Es tut mir leid, aber ich habe keine Informationen darüber in meiner Wissensdatenbank. Bitte fragen Sie gerne nach Hotelausstattung, Hausregeln, Check-in/Check-out-Zeiten oder Wegbeschreibungen.",
-        }
-        
-        # Return response in specified language, or English as default
-        return responses.get(language_code, responses["en"])
+        return "I don’t have that information at the moment. If you wish, I can check with our team for you."
 
 # Create a global instance to be imported throughout the app
 citation_formatter = CitationFormatter()

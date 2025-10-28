@@ -121,7 +121,6 @@ class SupabaseService:
         - create_session(): Start new conversation
         - get_session(): Retrieve existing conversation
         - get_or_create_session(): Smart session management
-        - update_session_language(): Change language preference
         
         Message Operations:
         - create_message(): Save a message
@@ -611,64 +610,6 @@ class SupabaseService:
         # Call create_session to insert the new session
         return await self.create_session(session)
     
-    async def update_session_language(self, session_id: str, language: str) -> Dict[str, Any]:
-        """
-        Update the language preference for a session.
-        
-        WHAT IT DOES:
-            Changes the stored language for a session.
-            This happens when we detect user is speaking a different language.
-        
-        WHY UPDATE LANGUAGE:
-            - User starts in English, switches to Arabic
-            - Auto-detection improves over time
-            - User explicitly changes language preference
-        
-        INPUTS:
-            session_id: UUID of the session
-            language: ISO 639-1 code:
-                - "en" = English
-                - "ar" = Arabic
-                - "es" = Spanish
-                - "fr" = French
-                - etc.
-        
-        OUTPUTS:
-            Updated session dictionary
-        
-        SQL EQUIVALENT:
-            UPDATE chat_sessions 
-            SET language = 'ar', updated_at = NOW() 
-            WHERE id = 'session_id';
-        
-        EXAMPLE USAGE:
-            # User starts in English
-            session = get_or_create_session(...)
-            # session['language'] = 'en'
-            
-            # User sends Arabic message
-            await supabase_service.update_session_language(
-                session['id'],
-                'ar'
-            )
-            # Now session['language'] = 'ar'
-        
-        WHEN CALLED:
-            - After language detection in chat_service.py
-            - When language differs from stored language
-        """
-        # Update both language and updated_at timestamp
-        # This keeps the session "fresh" and tracks last activity
-        response = self.client.table("chat_sessions")\
-            .update({
-                "language": language,  # New language code
-                "updated_at": datetime.utcnow().isoformat()  # Current time
-            })\
-            .eq("id", session_id)\
-            .execute()
-        
-        # Return the updated session record
-        return response.data[0] if response.data else None
     
     # ═══════════════════════════════════════════════════════════════════════
     # MESSAGE OPERATIONS

@@ -10,7 +10,6 @@ from app.models.database import (
     PlatformType
 )
 from app.core.rag import rag_engine
-from app.utils.language_detector import language_detector
 from app.utils.timing import log_timing, Timer
 import logging
 
@@ -58,16 +57,6 @@ class ChatService:
                 )
             session_id = session["id"]
             
-            # Step 2: Detect language if not already set
-            async with log_timing("Language Detection", logger):
-                current_language = session.get("language", "en")
-                detected_language = language_detector.detect_language(message_text)
-                
-                # Update session language if it changed
-                if detected_language != current_language:
-                    logger.info(f"Updating session language from {current_language} to {detected_language}")
-                    await supabase_service.update_session_language(session_id, detected_language)
-                    current_language = detected_language
             
             # Step 3: Save user message to database
             async with log_timing("Save User Message", logger):
@@ -108,7 +97,6 @@ class ChatService:
                 rag_result = await rag_engine.generate_response(
                     query=message_text,
                     hotel_id=hotel_id,
-                    language_code=current_language,
                     user_id=user_id,
                     conversation_history=conversation_history  # Pass conversation history for context
                 )
@@ -138,7 +126,6 @@ class ChatService:
                 "success": success,
                 "response": response_text,
                 "session_id": session_id,
-                "language": current_language,
                 "sources_count": len(sources)
             }
             
@@ -185,64 +172,6 @@ class ChatService:
             logger.error(f"Error getting conversation history: {e}")
             return []
     
-    async def send_greeting(
-        self,
-        hotel_id: str,
-        user_id: str,
-        platform: PlatformType = PlatformType.TELEGRAM,
-        language_code: str = "en"
-    ) -> Dict[str, Any]:
-        """
-        Send initial greeting message when user starts conversation.
-        
-        Args:
-            hotel_id: UUID of the hotel
-            user_id: User identifier
-            platform: Platform where conversation started
-            language_code: Preferred language (defaults to English)
-            
-        Returns:
-            Dictionary with greeting message
-        """
-        try:
-            # Get or create session
-            session = await supabase_service.get_or_create_session(
-                hotel_id=hotel_id,
-                user_id=user_id,
-                platform=platform.value
-            )
-            session_id = session["id"]
-            
-            # Update language if provided
-            if language_code != "en":
-                await supabase_service.update_session_language(session_id, language_code)
-            
-            # Get greeting in appropriate language
-            greeting = language_detector.get_greeting_message(language_code)
-            
-            # Save greeting as system message
-            greeting_message = MessageCreate(
-                session_id=session_id,
-                role=MessageRole.SYSTEM,
-                content=greeting,
-                sources=[]
-            )
-            await supabase_service.create_message(greeting_message)
-            
-            return {
-                "success": True,
-                "response": greeting,
-                "session_id": session_id,
-                "language": language_code
-            }
-            
-        except Exception as e:
-            logger.error(f"Error sending greeting: {e}")
-            return {
-                "success": False,
-                "response": "Hello! How can I help you today?",
-                "error": str(e)
-            }
 
 # Create a global instance to be imported throughout the app
 chat_service = ChatService()
