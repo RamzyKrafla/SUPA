@@ -1,5 +1,7 @@
 # 🔬 Technical Overview
 
+_Last fully synced with backend code: 25 October 2025_
+
 Complete technical documentation for developers working on the hotel concierge system.
 
 ---
@@ -219,7 +221,7 @@ backend/app/
 │
 ├── utils/                 # Utilities
 │   ├── citations.py       # Source formatting
-│   └── language_detector.py   # Multi-language support
+│   └── language_detector.py   # (Not present: language detection is handled inline in current implementation; extensibility for more languages is a future/roadmap task.)
 │
 ├── config.py              # Configuration management
 └── main.py                # FastAPI entry point
@@ -849,7 +851,12 @@ chat_sessions (1) ──< messages (many)
 # models/database.py
 class DocumentType(str, Enum):
     FAQ = "faq"
-    MENUS = "menus"  # ← NEW
+    HOUSE_RULES = "house_rules"
+    AMENITIES = "amenities"
+    DIRECTIONS = "directions"
+    POLICIES = "policies"
+    OTHER = "other"
+    # Add your custom types here, e.g. MENUS = "menus"
 ```
 
 2. **Upload documents:**

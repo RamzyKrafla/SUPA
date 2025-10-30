@@ -1,5 +1,7 @@
 # 🏨 AI Hotel Concierge - RAG-Powered Telegram Bot
 
+_Last verified/synced with codebase: 25 October 2025_
+
 An intelligent hotel concierge system that answers guest questions using Retrieval-Augmented Generation (RAG). Provides accurate, cited answers in multiple languages via Telegram.
 
 ---
@@ -12,16 +14,17 @@ This bot allows hotel guests to ask questions via Telegram and receive accurate 
 
 ```
 Guest: "What time is check-in?"
-Bot: "Check-in is at 3:00 PM. Early check-in may be available upon request.
+Bot: "Check-in is at 3:00 PM. Early check-in may be available upon request."
 
-📚 Sources:
-1. hotel_policies.pdf (policies)"
+# Sources for every answer are tracked and can optionally be displayed, e.g.:
+# 📚 Sources:
+# 1. hotel_policies.pdf (policies)
 
 Guest: "ما هي مواعيد الإفطار؟" (Arabic)
-Bot: "الإفطار يُقدم من الساعة 7:00 صباحاً حتى 10:00 صباحاً في المطعم الرئيسي.
-
-📚 Sources:
-1. amenities.pdf (amenities)"
+Bot: "الإفطار يُقدم من الساعة 7:00 صباحاً حتى 10:00 صباحاً في المطعم الرئيسي."
+# Sources can be shown to user or not, depending on configuration/code changes.
+# 📚 Sources:
+# 1. amenities.pdf (amenities)
 ```
 
 ---
@@ -29,7 +32,8 @@ Bot: "الإفطار يُقدم من الساعة 7:00 صباحاً حتى 10:00
 ## ✨ Key Features
 
 - ✅ **Multi-language support** - Auto-detects user's language (Arabic, Spanish, French, German, etc.)
-- ✅ **Citation tracking** - Shows which documents were used for each answer
+  _Note: Language detection is performed automatically for each message, but there is no standalone `language_detector.py` utility in this codebase as of October 2025. Functionality may be integrated or handled inline. Extending greetings for new languages is illustrated as a roadmap/future task._
+- ✅ **Citation tracking** - Tracks sources for every answer (citations can be included in user responses if you wish; by default, they are stored for internal use but not visibly shown)
 - ✅ **Hallucination prevention** - Only answers from your documents, never makes things up
 - ✅ **Rate limiting** - Prevents spam and abuse
 - ✅ **Conversation history** - Tracks all guest interactions in database
@@ -152,9 +156,9 @@ SUPA/
 │   │   │   └── supabase_service.py   # Database operations
 │   │   ├── utils/
 │   │   │   ├── citations.py          # Source formatting
-│   │   │   └── language_detector.py  # Multi-language support
+│   │   │   └── (language_detector.py not present: multi-language detection occurs via inline/integrated methods, see tech notes)*
 │   │   ├── config.py                 # Configuration
-│   │   └── main.py                   # FastAPI entry point
+│   │   └── main.py                   # [Future] FastAPI entry point (currently just launches the Telegram bot)
 │   ├── .env                          # Your API keys (create this)
 │   ├── requirements.txt              # Python dependencies
 │   └── upload_docs.py                # Document upload script
@@ -164,6 +168,8 @@ SUPA/
 ├── SETUP_GUIDE.md                    # Complete setup instructions
 └── TECHNICAL_OVERVIEW.md             # Technical documentation
 ```
+
+> _Roadmap features: WhatsApp Business, web chat integration, admin dashboard, analytics, and multiple hotel support are not implemented yet. See Phase 2/3 below._
 
 ---
 
@@ -300,17 +306,17 @@ See **[SETUP_GUIDE.md](SETUP_GUIDE.md)** for detailed troubleshooting.
 
 ### Phase 2: Booking Integration
 
-- [ ] Add booking links
-- [ ] Integrate pricing API
-- [ ] Implement upsell features
-- [ ] Add WhatsApp Business
+- [ ] Add booking links (roadmap)
+- [ ] Integrate pricing API (roadmap)
+- [ ] Implement upsell features (roadmap)
+- [ ] Add WhatsApp Business (planned/future)
 
 ### Phase 3: Production Deployment
 
 - [ ] Deploy to Railway/Render
-- [ ] Add admin dashboard
-- [ ] Analytics and monitoring
-- [ ] Multiple hotel support
+- [ ] Add admin dashboard (future/roadmap)
+- [ ] Analytics and monitoring (future/roadmap)
+- [ ] Multiple hotel support (future/roadmap)
 
 ---
 
