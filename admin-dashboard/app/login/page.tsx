@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════════
- * LOGIN PAGE - Authentication Interface
+ * LOGIN PAGE - Email/Password Authentication Interface
  * ═══════════════════════════════════════════════════════════════════════════════
  *
  * PURPOSE:
@@ -38,12 +38,6 @@
  *     - Disabled form during submission
  *     - Responsive design (works on mobile)
  *
- * FUTURE ENHANCEMENTS:
- *     - "Forgot password" flow
- *     - OAuth providers (Google, etc.)
- *     - Two-factor authentication
- *     - Remember me checkbox
- *
  * ═══════════════════════════════════════════════════════════════════════════════
  */
 
@@ -54,7 +48,7 @@ import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@/lib/supabase-browser";
 
 /**
- * Login Page Component
+ * Login Page Component with Email/Password Authentication
  *
  * COMPONENT TYPE:
  *     Client Component ('use client' directive)
@@ -317,7 +311,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={loading}
                 className="appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-                placeholder="hotel@example.com"
+                placeholder="admin@hotel.com"
               />
             </div>
 
@@ -352,20 +346,29 @@ export default function LoginPage() {
           >
             {loading ? "Signing in..." : "Sign In"}
           </button>
+
+          {/* Credentials hint (for testing) */}
+          <div className="mt-3 text-xs text-gray-600 text-center">
+            <p className="font-semibold">Test credentials</p>
+            <p>
+              Email: <span className="font-mono">admin@hotel.com</span>
+            </p>
+            <p>
+              Password: <span className="font-mono">AdminPassword123!</span>
+            </p>
+          </div>
         </form>
 
-        {/* Test Credentials Display */}
+        {/* Info Section */}
         <div className="mt-6 p-4 bg-gray-100 rounded-lg border border-gray-300">
           <p className="text-xs text-gray-600 font-semibold mb-2">
-            🧪 Test Credentials:
+            🔐 Secure Authentication:
           </p>
-          <div className="space-y-1 text-xs text-gray-700 font-mono">
-            <p>Email: test@lacvert.com</p>
-            <p>Password: TestPassword123!</p>
+          <div className="space-y-1 text-xs text-gray-700">
+            <p>• Email/password authentication via Supabase</p>
+            <p>• Session managed securely</p>
+            <p>• HTTPS required in production</p>
           </div>
-          <p className="text-xs text-gray-500 mt-2 italic">
-            (Remove this in production)
-          </p>
         </div>
       </div>
     </div>

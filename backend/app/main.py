@@ -1,69 +1,79 @@
 """
-═══════════════════════════════════════════════════════════════════════════════
-MAIN.PY - Application Entry Point
-═══════════════════════════════════════════════════════════════════════════════
-
-PURPOSE:
-    This is the main entry point for running the hotel concierge bot.
-    It initializes and starts the Telegram bot in polling mode.
-
-HOW TO RUN:
-    From the backend directory, run:
-        python -m app.main
-    
-    Or:
-        python app/main.py
-
-WHAT HAPPENS WHEN YOU RUN THIS:
-    1. Imports the telegram bot instance
-    2. Starts the bot in polling mode
-    3. Bot continuously checks Telegram for new messages
-    4. Runs forever until you press Ctrl+C
-
-ALTERNATIVES:
-    You can also run the bot directly:
-        python -m app.adapters.telegram_bot
-
-═══════════════════════════════════════════════════════════════════════════════
+FastAPI server for document processing
 """
 
-# Import the telegram bot instance that we created in adapters/telegram_bot.py
-from app.adapters.telegram_bot import telegram_bot
+from fastapi import FastAPI, File, UploadFile, Form, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+import tempfile
+import os
+from app.services.document_processor import document_processor
+from app.models.database import DocumentType
 
-def main():
-    """
-    Main function that starts the Telegram bot.
-    
-    WHAT IT DOES:
-        - Calls the bot's run() method
-        - Starts polling mode (bot checks for messages every few seconds)
-        - Runs forever until stopped with Ctrl+C
-    
-    INPUTS:
-        None
-    
-    OUTPUTS:
-        None (runs forever)
-    
-    SIDE EFFECTS:
-        - Bot becomes active on Telegram
-        - Starts consuming API calls to Telegram
-        - Logs activities to console
-    """
-    
-    # Print startup message to console
-    print("🤖 Starting Hotel Concierge Bot...")
-    print("📱 Bot is now active on Telegram")
-    print("⏸️  Press Ctrl+C to stop")
-    print("─" * 50)
-    
-    # Start the telegram bot in polling mode
-    # This will run forever, continuously checking for new messages
-    telegram_bot.run()
+app = FastAPI(title="Hotel Document Processor")
 
-# This block runs when you execute this file directly
-# It won't run if this file is imported as a module
+# Enable CORS for frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/")
+async def root():
+    return {"message": "Hotel Document Processor API"}
+
+@app.post("/process-document")
+async def process_document(
+    file: UploadFile = File(...),
+    hotelId: str = Form(...)
+):
+    try:
+        # Validate file type
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="No file provided")
+        
+        allowed_extensions = ['.pdf', '.docx', '.txt']
+        file_ext = os.path.splitext(file.filename)[1].lower()
+        
+        if file_ext not in allowed_extensions:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"File type {file_ext} not supported. Allowed: {allowed_extensions}"
+            )
+        
+        # Save uploaded file temporarily
+        with tempfile.NamedTemporaryFile(delete=False, suffix=file_ext) as temp_file:
+            content = await file.read()
+            temp_file.write(content)
+            temp_path = temp_file.name
+        
+        try:
+            # Process document
+            result = await document_processor.process_and_store_document(
+                file_path=temp_path,
+                hotel_id=hotelId,
+                document_type=DocumentType.OTHER
+            )
+            
+            return {
+                "success": True, 
+                "message": f"Document {file.filename} processed successfully",
+                "result": result
+            }
+            
+        finally:
+            # Clean up temporary file
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+                
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+
 if __name__ == "__main__":
-    # Call the main function to start the bot
-    main()
-
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
