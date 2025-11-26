@@ -112,7 +112,7 @@ SEARCH:
 SERVICE: OpenRouter
 API: https://openrouter.ai/api/v1/chat/completions
 KEY: OPENROUTER_API_KEY
-MODEL: meta-llama/llama-3.3-8b-instruct:free
+MODEL: google/gemini-2.5-flash-lite-preview-09-2025
 
 FUNCTION: Generate natural language responses
 
@@ -170,7 +170,7 @@ COMMANDS:
 ### AI & ML
 
 - **OpenAI** - text-embedding-3-small (384 dimensions)
-- **OpenRouter** - meta-llama/llama-3.3-8b-instruct:free
+- **OpenRouter** - google/gemini-2.5-flash-lite-preview-09-2025
 - **LangChain** - Text splitting and chunking
 
 ### Databases
@@ -299,7 +299,7 @@ class Settings(BaseSettings):
 
     # OpenRouter (LLM)
     openrouter_api_key: str  # Required
-    openrouter_model: str = "meta-llama/llama-3.3-8b-instruct:free"
+    openrouter_model: str = "google/gemini-2.5-flash-lite-preview-09-2025"
 
     # Telegram
     telegram_bot_token: str  # Required
@@ -676,7 +676,7 @@ class ChatService:
 
 ```json
 {
-  "model": "meta-llama/llama-3.3-8b-instruct:free",
+  "model": "google/gemini-2.5-flash-lite-preview-09-2025",
   "messages": [
     { "role": "system", "content": "You are a hotel concierge..." },
     {

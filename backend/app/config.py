@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     # ═══════════════════════════════════════════════════════════════════════
     
     openrouter_api_key: str  # API key from openrouter.ai dashboard (REQUIRED - for LLM)
-    openrouter_model: str = "meta-llama/llama-3.3-8b-instruct:free"  # Which AI model to use (free model as default)
+    openrouter_model: str = "google/gemini-2.5-flash-lite-preview-09-2025"  # Which AI model to use
     
     # ═══════════════════════════════════════════════════════════════════════
     # TELEGRAM SETTINGS - For Bot Communication
@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     
     environment: str = "development"  # Current environment (development/staging/production)
     log_level: str = "INFO"  # How detailed logs should be (DEBUG/INFO/WARNING/ERROR)
-    max_tokens: int = 2048  # Maximum length of AI responses (prevents very long outputs)
+    max_tokens: int = 512  # Maximum length of AI responses (reduced for faster generation, sufficient for hotel Q&A)
     temperature: float = 0.7  # AI creativity (0.0=robotic/factual, 1.0=creative/varied)
     
     # ═══════════════════════════════════════════════════════════════════════
@@ -114,7 +114,7 @@ class Settings(BaseSettings):
     
     chunk_size: int = 500  # How many characters per document chunk (affects search granularity)
     chunk_overlap: int = 50  # Overlap between chunks (prevents cutting sentences)
-    top_k_results: int = 5  # How many relevant chunks to retrieve per query
+    top_k_results: int = 3  # How many relevant chunks to retrieve per query (reduced for faster processing)
     
     class Config:
         """

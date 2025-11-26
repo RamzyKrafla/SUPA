@@ -1,6 +1,7 @@
 # Chat service for managing conversations
 # Handles session management and message history
 
+import asyncio
 from typing import Dict, Any, Optional, List
 from app.services.supabase_service import supabase_service
 from app.models.database import (
@@ -58,22 +59,20 @@ class ChatService:
             session_id = session["id"]
             
             
-            # Step 3: Save user message to database
-            async with log_timing("Save User Message", logger):
+            # Step 3 & 4: Save user message and retrieve conversation history in parallel
+            logger.info("Retrieving conversation history...")
+            async with log_timing("Save User Message & History Retrieval", logger):
                 user_message = MessageCreate(
                     session_id=session_id,
                     role=MessageRole.USER,
                     content=message_text,
                     sources=[]
                 )
-                await supabase_service.create_message(user_message)
-            
-            # Step 4: Retrieve conversation history for context
-            # Get last 8 messages (4 Q/A pairs) to provide conversation context
-            logger.info("Retrieving conversation history...")
-            async with log_timing("History Retrieval", logger):
-                # Get last 8 messages from the session (4 user + 4 assistant = 4 Q/A pairs)
-                recent_messages = await supabase_service.get_session_messages(session_id, limit=8)
+                # Run both database operations in parallel for better performance
+                _, recent_messages = await asyncio.gather(
+                    supabase_service.create_message(user_message),
+                    supabase_service.get_session_messages(session_id, limit=4)  # Reduced from 8 to 4 for faster processing
+                )
                 
                 # Filter to only include USER and ASSISTANT messages (skip SYSTEM messages)
                 # This removes greeting messages and keeps only actual conversation
@@ -86,8 +85,8 @@ class ChatService:
                             "content": msg.get("content", "")
                         })
                 
-                # Limit to last 8 messages (4 Q/A pairs) to avoid too much context
-                conversation_history = conversation_history[-8:] if len(conversation_history) > 8 else conversation_history
+                # Limit to last 4 messages (2 Q/A pairs) to reduce prompt size and improve speed
+                conversation_history = conversation_history[-4:] if len(conversation_history) > 4 else conversation_history
                 
                 logger.info(f"Retrieved {len(conversation_history)} messages for conversation context")
             
@@ -130,7 +129,10 @@ class ChatService:
             }
             
         except Exception as e:
+            import traceback
+            error_trace = traceback.format_exc()
             logger.error(f"Error handling user message: {e}")
+            logger.error(f"Error traceback:\n{error_trace}")
             return {
                 "success": False,
                 "response": "I'm sorry, I encountered an error. Please try again.",

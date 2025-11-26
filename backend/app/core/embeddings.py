@@ -16,7 +16,7 @@ PURPOSE:
     
     2. OPENROUTER (openrouter.ai) - See rag.py
        └─ For: LLM text generation (answering questions)
-       └─ Model: meta-llama/llama-3.3-8b-instruct:free
+       └─ Model: google/gemini-2.5-flash-lite-preview-09-2025
        └─ API Key: OPENROUTER_API_KEY
     
     Why two services?

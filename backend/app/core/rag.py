@@ -176,7 +176,7 @@ class RAGEngine:
             - Same code works with real OpenAI if you switch
         
         CONFIGURATION LOADED:
-            - model: Which AI to use (e.g., "meta-llama/llama-3.3-8b-instruct:free")
+            - model: Which AI to use (e.g., "google/gemini-2.5-flash-lite-preview-09-2025")
             - max_tokens: Maximum response length (prevents huge outputs)
             - temperature: AI creativity (0.7 = balanced)
         
@@ -741,7 +741,7 @@ Please answer the question based only on the context provided above. If the cont
             # This is where the AI actually reads context and generates answer
             async with log_timing("LLM Generation", logger):
                 completion = self.client.chat.completions.create(
-                    model=self.model,  # Which AI model (e.g., meta-llama/llama-3.3-8b-instruct:free)
+                    model=self.model,  # Which AI model (e.g., google/gemini-2.5-flash-lite-preview-09-2025)
                     messages=[
                         # System message: AI instructions
                         {"role": "system", "content": system_prompt},
@@ -817,7 +817,10 @@ Please answer the question based only on the context provided above. If the cont
         except Exception as e:
             # If ANYTHING goes wrong (network error, API error, etc.)
             # Log the error for debugging
+            import traceback
+            error_trace = traceback.format_exc()
             logger.error(f"Error generating response: {e}")
+            logger.error(f"Error traceback:\n{error_trace}")
             
             # Return error response (don't crash, gracefully handle)
             return {

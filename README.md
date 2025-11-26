@@ -172,7 +172,7 @@ SUPA/
 ### AI & Embeddings
 
 - **OpenAI** - text-embedding-3-small (384 dimensions) for semantic search
-- **OpenRouter** - meta-llama/llama-3.3-8b-instruct (free tier) for text generation
+- **OpenRouter** - google/gemini-2.5-flash-lite-preview-09-2025 for text generation
 
 ### Databases
 
